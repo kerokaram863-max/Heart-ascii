@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>3D ASCII Heart</title>
+<style>
+  body{margin:0;background:#050505;display:flex;align-items:center;justify-content:center;height:100vh;overflow:hidden}
+  pre{color:#ff3b57;font:11px/11px monospace;text-shadow:0 0 6px rgba(255,59,87,.8);user-select:none}
+</style></head><body><pre id="s"></pre>
+<script>
+const PHRASES=["I love you","Te amo","Je t'aime","Ich liebe dich","Ti amo","Eu te amo","Seni seviyorum","Aishiteru","Saranghae","Wo ai ni","Ya tebya lyublyu","Kocham cie","Szeretlek","Te iubesc","S'agapo","Mahal kita","Anh yeu em","Saya cinta kamu","Ik hou van jou","Jeg elsker dig","Jag alskar dig","Miluji te","Volim te","Nakupenda","أحبك","사랑해","愛してる","我爱你","Я тебя люблю","Σ' αγαπώ"];
+const TEXT=PHRASES.join("  ")+"  ";
+const W=110,H=42,el=document.getElementById('s');
+function heart(u,v){
+  const x=16*Math.pow(Math.sin(u),3);
+  const y=13*Math.cos(u)-5*Math.cos(2*u)-2*Math.cos(3*u)-Math.cos(4*u);
+  const b=Math.sin(v);
+  return [x*b*0.9, y*b*0.9, 6.5*Math.cos(v)*(0.55+0.45*Math.abs(Math.sin(u)))];
+}
+function frame(ms){
+  const t=ms/1000;
+  const rot=t*0.9+0.18*Math.sin(t*0.7)+0.07*Math.sin(t*1.9); // FFT-style smoothing
+  const tilt=0.32+0.10*Math.sin(t*0.5);
+  const pulse=1+0.045*Math.sin(t*4.2)+0.02*Math.sin(t*8.4);   // heartbeat
+  const grid=Array.from({length:H},()=>Array(W).fill(' '));
+  const zb=Array.from({length:H},()=>Array(W).fill(-1e9));
+  for(let iu=0;iu<220;iu++){const u=iu/220*2*Math.PI;
+    for(let iv=0;iv<110;iv++){const v=iv/110*Math.PI;
+      let [x,y,z]=heart(u,v); x*=pulse;y*=pulse;z*=pulse;
+      const xr=x*Math.cos(rot)+z*Math.sin(rot);
+      let zr=-x*Math.sin(rot)+z*Math.cos(rot);
+      const yr=y*Math.cos(tilt)-zr*Math.sin(tilt);
+      zr=y*Math.sin(tilt)+zr*Math.cos(tilt);
+      const s=46/(46-zr);
+      const sx=Math.floor(W/2+xr*s*2.6), sy=Math.floor(H/2-yr*s*1.35);
+      if(sx>=0&&sx<W&&sy>=0&&sy<H&&zr>zb[sy][sx]){
+        zb[sy][sx]=zr;
+        grid[sy][sx]=TEXT[(iu*7+iv*3+Math.floor(t*14))%TEXT.length];
+      }}}
+  el.textContent=grid.map(r=>r.join('')).join('\n');
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></body></html>
