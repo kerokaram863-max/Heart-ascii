@@ -14,10 +14,10 @@ const W=360,H=640;
 let seed=42; const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
 // tulip heads: clustered dome
 const tulips=[];
-for(let i=0;i<34;i++){
+for(let i=0;i<52;i++){
   const a=rnd()*Math.PI*2, r=Math.sqrt(rnd());
   tulips.push({x:180+Math.cos(a)*r*105, y:150+Math.sin(a)*r*62 - Math.abs(Math.cos(a))*8,
-    s:0.75+rnd()*0.55, hue:rnd(), ph:rnd()*6.28, lean:(rnd()-0.5)*0.35});
+    s:0.62+rnd()*0.5, hue:rnd(), ph:rnd()*6.28, lean:(rnd()-0.5)*0.35});
 }
 tulips.sort((a,b)=>a.y-b.y);
 const petals=Array.from({length:70},()=>({x:rnd()*W,y:rnd()*H,s:2+rnd()*4,v:0.25+rnd()*0.7,ph:rnd()*6.28,r:rnd()*6.28}));
@@ -37,15 +37,20 @@ const codeLines=[
 function tulip(px,py,s,hue,lean,grow){
   const w=26*s,h=38*s*grow;
   x.save();x.translate(px,py);x.rotate(lean);
-  const cols=hue<0.5?['#f7a8b8','#ef6f92','#d94f74']:['#f9c0cb','#f282a0','#e05a7e'];
-  // petals: three overlapping teardrops
-  for(const [dx,c] of [[-w*0.32,cols[1]],[w*0.32,cols[1]],[0,cols[0]]]){
-    x.fillStyle=c;x.beginPath();
-    x.moveTo(dx,-h);
-    x.bezierCurveTo(dx-w*0.42,-h*0.72,dx-w*0.36,-h*0.18,dx,0);
-    x.bezierCurveTo(dx+w*0.36,-h*0.18,dx+w*0.42,-h*0.72,dx,-h);
-    x.fill();
+  const cols=hue<0.5?['#fbd0da','#f48aa5','#d94f74']:['#fde3e9','#f7a3b8','#e05a7e'];
+  for(const [dx,c] of [[-w*0.34,cols[1]],[w*0.34,cols[1]],[-w*0.17,cols[0]],[w*0.17,cols[0]],[0,cols[0]]]){
+    const pg=x.createLinearGradient(dx,-h,dx,0);
+    pg.addColorStop(0,cols[0]);pg.addColorStop(0.55,c);pg.addColorStop(1,cols[2]);
+    x.fillStyle=pg;x.strokeStyle='rgba(120,30,55,.55)';x.lineWidth=1.2;
+    x.beginPath();x.moveTo(dx,-h);
+    x.bezierCurveTo(dx-w*0.40,-h*0.74,dx-w*0.34,-h*0.16,dx,0);
+    x.bezierCurveTo(dx+w*0.34,-h*0.16,dx+w*0.40,-h*0.74,dx,-h);
+    x.fill();x.stroke();
   }
+  // petal veins
+  x.strokeStyle='rgba(190,60,95,.45)';x.lineWidth=1;
+  for(const vx of [-0.22,-0.08,0.08,0.22]){x.beginPath();
+    x.moveTo(vx*w,-h*0.94);x.quadraticCurveTo(vx*w*1.25,-h*0.5,vx*w*0.4,-h*0.06);x.stroke();}
   // center vein + shading
   x.strokeStyle=cols[2];x.lineWidth=2*s;x.beginPath();
   x.moveTo(0,-h*0.92);x.quadraticCurveTo(w*0.08,-h*0.45,0,-h*0.05);x.stroke();
@@ -80,6 +85,11 @@ function frame(ms){
   // wrapper folds
   x.strokeStyle='rgba(80,58,36,.55)';x.lineWidth=3;
   for(let i=0;i<7;i++){x.beginPath();x.moveTo(84+i*32,242);x.lineTo(160+i*7,428);x.stroke();}
+  x.strokeStyle='rgba(90,66,40,.28)';x.lineWidth=1;
+  for(let yy=252;yy<428;yy+=7){x.beginPath();x.moveTo(70+(yy-238)*0.42,yy);x.lineTo(290-(yy-238)*0.42,yy);x.stroke();}
+  const sh=x.createLinearGradient(62,0,298,0);
+  sh.addColorStop(0,'rgba(0,0,0,.35)');sh.addColorStop(0.5,'rgba(255,240,210,.14)');sh.addColorStop(1,'rgba(0,0,0,.4)');
+  x.fillStyle=sh;x.beginPath();x.moveTo(62,238);x.lineTo(298,238);x.lineTo(212,430);x.lineTo(148,430);x.closePath();x.fill();
   x.strokeStyle='rgba(255,235,200,.5)';x.lineWidth=4;
   x.beginPath();x.moveTo(62,238);x.lineTo(298,238);x.stroke();
   // gathered bottom
