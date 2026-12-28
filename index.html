@@ -1,130 +1,79 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tulip Bouquet — Pixel Art</title>
-<style>
- html,body{margin:0;height:100%;background:#070503;overflow:hidden}
- canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated}
-</style></head><body>
-<canvas id="c" width="360" height="640"></canvas>
+<title>Tulip Bouquet — Point Cloud</title>
+<style>html,body{margin:0;height:100%;background:#060403;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh}</style></head><body>
+<canvas id="c" width="720" height="1280"></canvas>
 <script>
-const cv=document.getElementById('c'),x=cv.getContext('2d');
-const W=360,H=640;
-// deterministic random
-let seed=42; const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
-// tulip heads: clustered dome
-const tulips=[];
-for(let i=0;i<52;i++){
-  const a=rnd()*Math.PI*2, r=Math.sqrt(rnd());
-  tulips.push({x:180+Math.cos(a)*r*105, y:150+Math.sin(a)*r*62 - Math.abs(Math.cos(a))*8,
-    s:0.62+rnd()*0.5, hue:rnd(), ph:rnd()*6.28, lean:(rnd()-0.5)*0.35});
+const cv=document.getElementById('c'),x=cv.getContext('2d'),W=720,H=1280;
+let seed=7;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+const pts=[];
+// tulip heads as dense point clouds
+const heads=[];
+for(let i=0;i<46;i++){const a=rnd()*6.283,r=Math.sqrt(rnd());
+ heads.push({x:360+Math.cos(a)*r*215,y:300+Math.sin(a)*r*125,s:34+rnd()*30,h:rnd()});}
+heads.sort((a,b)=>a.y-b.y);
+for(const hd of heads){
+ for(let i=0;i<900;i++){
+  const u=rnd()*2-1, v=rnd();               // u across, v down the petal
+  const width=Math.sin(Math.PI*Math.min(1,v*1.15))*0.95+0.08;
+  if(Math.abs(u)>width) continue;
+  const petal=Math.floor((u+1)/0.4);         // 5 petals
+  const px=hd.x+u*hd.s, py=hd.y-hd.s*1.5+v*hd.s*1.9 - Math.abs(u)*hd.s*0.35;
+  const shade=0.55+0.45*Math.cos(u*3.1)+ (1-v)*0.25;
+  const base=hd.h<0.5?[244,120,150]:[248,150,170];
+  pts.push({x:px,y:py,z:hd.y,c:base.map(c=>Math.min(255,c*shade)),s:2.6,ph:rnd()*6.28});
+ }
+ // stem points
+ for(let i=0;i<130;i++){const v=rnd();
+  pts.push({x:hd.x+(360-hd.x)*v*v+(rnd()-0.5)*7,y:hd.y+hd.s*0.4+(700-hd.y)*v,
+   z:hd.y-40,c:[46+rnd()*40,125+rnd()*50,55],s:2.6,ph:rnd()*6.28});}
 }
-tulips.sort((a,b)=>a.y-b.y);
-const petals=Array.from({length:70},()=>({x:rnd()*W,y:rnd()*H,s:2+rnd()*4,v:0.25+rnd()*0.7,ph:rnd()*6.28,r:rnd()*6.28}));
-const codeLines=[
-"for petal in range(6):",
-"  angle = TAU * petal / 6 + turn",
-"  r = profile(s) * flare",
-"  color = mix(PETAL_PALE, PETAL_PINK, s)",
-"  vein = 0.5 + 0.5*cos(angle*3)",
-"  grids.append(surface(r, height))",
-"stem = tube(path, STEM_COLOR)",
-"wrapper = cone(WRAP_BEIGE, folds)",
-"bow = ribbon(PINK, loops=2)",
-"petals.fall(wind=sin(t))",
-"# built with pure math",
-];
-function tulip(px,py,s,hue,lean,grow){
-  const w=26*s,h=38*s*grow;
-  x.save();x.translate(px,py);x.rotate(lean);
-  const cols=hue<0.5?['#fbd0da','#f48aa5','#d94f74']:['#fde3e9','#f7a3b8','#e05a7e'];
-  for(const [dx,c] of [[-w*0.34,cols[1]],[w*0.34,cols[1]],[-w*0.17,cols[0]],[w*0.17,cols[0]],[0,cols[0]]]){
-    const pg=x.createLinearGradient(dx,-h,dx,0);
-    pg.addColorStop(0,cols[0]);pg.addColorStop(0.55,c);pg.addColorStop(1,cols[2]);
-    x.fillStyle=pg;x.strokeStyle='rgba(120,30,55,.55)';x.lineWidth=1.2;
-    x.beginPath();x.moveTo(dx,-h);
-    x.bezierCurveTo(dx-w*0.40,-h*0.74,dx-w*0.34,-h*0.16,dx,0);
-    x.bezierCurveTo(dx+w*0.34,-h*0.16,dx+w*0.40,-h*0.74,dx,-h);
-    x.fill();x.stroke();
-  }
-  // petal veins
-  x.strokeStyle='rgba(190,60,95,.45)';x.lineWidth=1;
-  for(const vx of [-0.22,-0.08,0.08,0.22]){x.beginPath();
-    x.moveTo(vx*w,-h*0.94);x.quadraticCurveTo(vx*w*1.25,-h*0.5,vx*w*0.4,-h*0.06);x.stroke();}
-  // center vein + shading
-  x.strokeStyle=cols[2];x.lineWidth=2*s;x.beginPath();
-  x.moveTo(0,-h*0.92);x.quadraticCurveTo(w*0.08,-h*0.45,0,-h*0.05);x.stroke();
-  x.fillStyle='rgba(255,255,255,.35)';
-  x.beginPath();x.ellipse(-w*0.16,-h*0.62,w*0.10,h*0.22,-0.3,0,7);x.fill();
-  x.restore();
+// wrapper cone point cloud
+for(let i=0;i<26000;i++){
+ const v=Math.pow(rnd(),0.8), half=250-(250-70)*v, u=rnd()*2-1;
+ const px=360+u*half, py=500+v*390;
+ const fold=0.72+0.28*Math.cos(u*9+v*2), light=1-Math.abs(u)*0.35;
+ const c=[198,168,128].map(k=>k*fold*light);
+ pts.push({x:px,y:py,z:600+v*10,c,s:2.8,ph:rnd()*6.28});
 }
-function frame(ms){
-  const t=ms/1000, grow=Math.min(1,t/2.2), ease=1-Math.pow(1-grow,3);
-  // background + light rays
-  const g=x.createRadialGradient(180,210,40,180,320,520);
-  g.addColorStop(0,'#2a1c10');g.addColorStop(0.55,'#140d07');g.addColorStop(1,'#050302');
-  x.fillStyle=g;x.fillRect(0,0,W,H);
-  x.save();x.globalAlpha=0.10;x.fillStyle='#ffd9a0';
-  for(const dx of [-130,-45,45,130]){x.beginPath();x.moveTo(180+dx*0.3,0);x.lineTo(180+dx,0);x.lineTo(180+dx*1.7,H*0.75);x.lineTo(180+dx*0.8,H*0.75);x.fill();}
-  x.restore();
-  const sway=Math.sin(t*0.8)*3;
-  x.save();x.translate(sway,0);
-  // stems
-  x.strokeStyle='#2e7d32';x.lineWidth=4;x.lineCap='round';
-  for(const tp of tulips){x.beginPath();x.moveTo(180,352);
-    x.quadraticCurveTo((180+tp.x)/2,300,tp.x,tp.y+6);x.stroke();}
-  // leaves
-  x.fillStyle='#357a38';
-  for(let i=0;i<9;i++){const lx=118+i*16,ly=292+((i*37)%36);
-    x.beginPath();x.ellipse(lx,ly,7,24,(i-4)*0.22,0,7);x.fill();}
-  // wrapper (paper cone)
-  const wg=x.createLinearGradient(70,0,290,0);
-  wg.addColorStop(0,'#8a6f52');wg.addColorStop(0.35,'#c9ab84');wg.addColorStop(0.62,'#a9885f');wg.addColorStop(1,'#6f563d');
-  x.fillStyle=wg;x.beginPath();
-  x.moveTo(62,238);x.lineTo(298,238);x.lineTo(212,430);x.lineTo(148,430);x.closePath();x.fill();
-  // wrapper folds
-  x.strokeStyle='rgba(80,58,36,.55)';x.lineWidth=3;
-  for(let i=0;i<7;i++){x.beginPath();x.moveTo(84+i*32,242);x.lineTo(160+i*7,428);x.stroke();}
-  x.strokeStyle='rgba(90,66,40,.28)';x.lineWidth=1;
-  for(let yy=252;yy<428;yy+=7){x.beginPath();x.moveTo(70+(yy-238)*0.42,yy);x.lineTo(290-(yy-238)*0.42,yy);x.stroke();}
-  const sh=x.createLinearGradient(62,0,298,0);
-  sh.addColorStop(0,'rgba(0,0,0,.35)');sh.addColorStop(0.5,'rgba(255,240,210,.14)');sh.addColorStop(1,'rgba(0,0,0,.4)');
-  x.fillStyle=sh;x.beginPath();x.moveTo(62,238);x.lineTo(298,238);x.lineTo(212,430);x.lineTo(148,430);x.closePath();x.fill();
-  x.strokeStyle='rgba(255,235,200,.5)';x.lineWidth=4;
-  x.beginPath();x.moveTo(62,238);x.lineTo(298,238);x.stroke();
-  // gathered bottom
-  x.fillStyle='#b08d63';x.beginPath();
-  x.moveTo(148,430);x.lineTo(212,430);x.lineTo(224,492);x.quadraticCurveTo(180,512,136,492);x.closePath();x.fill();
-  x.strokeStyle='rgba(80,58,36,.6)';x.lineWidth=3;
-  for(let i=0;i<5;i++){x.beginPath();x.moveTo(154+i*13,434);x.lineTo(146+i*17,494);x.stroke();}
-  // tulip heads on top
-  for(const tp of tulips) tulip(tp.x,tp.y+34,tp.s,tp.hue,tp.lean+Math.sin(t+tp.ph)*0.03,ease);
-  // bow
-  x.fillStyle='#ef7d9b';x.strokeStyle='#c94f72';x.lineWidth=3;
-  for(const sgn of [-1,1]){
-    x.beginPath();x.moveTo(180,448);
-    x.bezierCurveTo(180+sgn*58,416,180+sgn*86,452,180+sgn*52,470);
-    x.bezierCurveTo(180+sgn*30,480,180+sgn*12,466,180,448);x.fill();x.stroke();
-    x.beginPath();x.moveTo(180,458);x.lineTo(180+sgn*34,522);x.lineTo(180+sgn*12,528);x.lineTo(180+sgn*4,470);x.closePath();x.fill();x.stroke();
-  }
-  x.fillStyle='#e05a7e';x.beginPath();x.arc(180,452,13,0,7);x.fill();x.stroke();
-  x.restore();
-  // falling petals
-  for(const p of petals){
-    p.y+=p.v;p.x+=Math.sin(t*1.4+p.ph)*0.5;p.r+=0.02;
-    if(p.y>H+10){p.y=-10;p.x=Math.random()*W;}
-    x.save();x.translate(p.x,p.y);x.rotate(p.r);
-    x.fillStyle='rgba(244,150,170,.9)';
-    x.beginPath();x.ellipse(0,0,p.s,p.s*0.55,0,0,7);x.fill();x.restore();
-  }
-  // code typing at bottom
-  x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,H-118,W,118);
-  x.font='11px monospace';x.fillStyle='#9fd49f';
-  const shown=Math.floor(t*2.2)%(codeLines.length+4);
-  codeLines.slice(0,Math.min(shown,7)).forEach((l,i)=>x.fillText(l,14,H-92+i*14));
-  x.fillStyle='#e8e8e8';x.font='bold 11px monospace';
-  x.fillText('diamondart.dev',14,H-104);
-  requestAnimationFrame(frame);
+// gathered bottom
+for(let i=0;i<7000;i++){const v=rnd(),half=66+26*Math.sin(v*Math.PI),u=rnd()*2-1;
+ pts.push({x:360+u*half,y:890+v*130,z:620,c:[186,152,112].map(k=>k*(0.75+0.25*Math.cos(u*7))),s:2.8,ph:rnd()*6.28});}
+// bow point cloud
+for(let i=0;i<9000;i++){
+ const sgn=rnd()<0.5?-1:1, a=rnd()*6.283, r=Math.sqrt(rnd());
+ let px=360+sgn*(26+r*Math.cos(a)*105), py=925+r*Math.sin(a)*46;
+ if(rnd()<0.35){const v=rnd();px=360+sgn*(14+v*58)+(rnd()-0.5)*30;py=945+v*150;}
+ pts.push({x:px,y:py,z:700,c:[240,125,155].map(k=>k*(0.8+rnd()*0.35)),s:2.8,ph:rnd()*6.28});
 }
+pts.sort((a,b)=>a.z-b.z);
+const fall=Array.from({length:90},()=>({x:rnd()*W,y:rnd()*H,v:0.6+rnd()*1.4,s:3+rnd()*6,ph:rnd()*6.28}));
+const code=["for petal in range(6):","  angle = TAU*petal/6 + turn","  r = profile(s) * flare",
+"  color = mix(PALE, PINK, s)","stem = tube(path, GREEN)","wrapper = cone(BEIGE, folds)",
+"bow = ribbon(PINK)","# pure math, point cloud"];
+function frame(ms){const t=ms/1000,grow=Math.min(1,t/2.4),e=1-Math.pow(1-grow,3);
+ const g=x.createRadialGradient(360,430,60,360,640,980);
+ g.addColorStop(0,'#2b1d11');g.addColorStop(.55,'#130c06');g.addColorStop(1,'#040302');
+ x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.save();x.globalAlpha=.09;x.fillStyle='#ffd9a0';
+ for(const dx of [-260,-90,90,260]){x.beginPath();x.moveTo(360+dx*.3,0);x.lineTo(360+dx,0);
+  x.lineTo(360+dx*1.7,980);x.lineTo(360+dx*.8,980);x.fill();}x.restore();
+ const sway=Math.sin(t*.8)*6;
+ for(const p of pts){
+   const yy=1020-(1020-p.y)*e, xx=360+(p.x-360)*e+sway*(1-p.y/H);
+   x.fillStyle=`rgb(${p.c[0]|0},${p.c[1]|0},${p.c[2]|0})`;
+   x.fillRect(xx,yy,p.s,p.s);
+ }
+ for(const p of fall){p.y+=p.v;p.x+=Math.sin(t*1.5+p.ph)*.8;
+  if(p.y>H+12){p.y=-12;p.x=Math.random()*W;}
+  x.fillStyle='rgba(244,150,170,.9)';x.beginPath();
+  x.ellipse(p.x,p.y,p.s,p.s*.55,t+p.ph,0,7);x.fill();}
+ x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,H-190,W,190);
+ x.font='bold 22px monospace';x.fillStyle='#eee';x.fillText('diamondart.dev',28,H-158);
+ x.font='21px monospace';x.fillStyle='#9fd49f';
+ const n=Math.floor(t*2)%(code.length+3);
+ code.slice(0,Math.min(n,6)).forEach((l,i)=>x.fillText(l,28,H-122+i*27));
+ requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 </script></body></html>
